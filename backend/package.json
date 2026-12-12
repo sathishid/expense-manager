@@ -1,0 +1,26 @@
+{
+  "name": "expense-manager-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local API backend for the expense manager MVP",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "build": "node --check src/server.js && node --check src/app.js && node --check src/auth.js && node --check src/database.js && node --check src/gemini.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.8.1",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "google-auth-library": "^11.4.0",
+    "multer": "^2.5.0"
+  },
+  "devDependencies": {
+    "supertest": "^7.0.0"
+  }
+}
