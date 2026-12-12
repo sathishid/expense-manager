@@ -5,18 +5,22 @@ import {
   CalendarDays,
   Check,
   CircleHelp,
+  LayoutDashboard,
   LoaderCircle,
   Mic,
   MicOff,
+  MessageCircle,
   Pencil,
   Plus,
   ReceiptText,
+  Settings2,
   Sparkles,
   Trash2,
   Wallet,
 } from "lucide-react";
 import { api, formatINR } from "./api";
-import { DEFAULT_CATEGORIES, type Expense, type ExpenseInput } from "./types";
+import { DEFAULT_CATEGORIES, type Expense, type ExpenseInput, type ExpenseSavePolicy } from "./types";
+import ExpenseBot from "./ExpenseBot";
 import VoiceWaveform from "./VoiceWaveform";
 
 type Draft = {
@@ -92,6 +96,12 @@ export default function App() {
   const [authenticatedEmail, setAuthenticatedEmail] = useState<string | null>(null);
   const [authLoadError, setAuthLoadError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
+  const [activePage, setActivePage] = useState<"dashboard" | "bot" | "settings">("dashboard");
+  const [expenseSavePolicy, setExpenseSavePolicy] = useState<ExpenseSavePolicy>("save_clear_ask_missing");
+  const [loadingPreferences, setLoadingPreferences] = useState(true);
+  const [savingPreference, setSavingPreference] = useState(false);
+  const [preferenceMessage, setPreferenceMessage] = useState("");
+  const [preferenceError, setPreferenceError] = useState("");
   const [apiOnline, setApiOnline] = useState<boolean | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -117,6 +127,30 @@ export default function App() {
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (authLoading || authLoadError || (authRequired && !authenticatedEmail)) return;
+    let active = true;
+    setLoadingPreferences(true);
+    api.preferences().then(
+      ({ expenseSavePolicy: policy }) => {
+        if (active) {
+          setExpenseSavePolicy(policy);
+          setPreferenceError("");
+          setLoadingPreferences(false);
+        }
+      },
+      () => {
+        if (active) {
+          setPreferenceError("We couldn’t load your expense settings. Please try again.");
+          setLoadingPreferences(false);
+        }
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [authLoading, authLoadError, authRequired, authenticatedEmail]);
 
   useEffect(() => {
     api.health().then(
@@ -195,6 +229,34 @@ export default function App() {
   async function reloadExpenses() {
     const items = await api.expenses(from, to);
     setExpenses(items);
+  }
+
+  async function updateExpenseSavePolicy(policy: ExpenseSavePolicy) {
+    setSavingPreference(true);
+    setPreferenceError("");
+    setPreferenceMessage("");
+    try {
+      const saved = await api.updatePreferences(policy);
+      setExpenseSavePolicy(saved.expenseSavePolicy);
+      setPreferenceMessage("Your default save preference was updated.");
+    } catch {
+      setPreferenceError("Your save preference could not be updated. Please try again.");
+    } finally {
+      setSavingPreference(false);
+    }
+  }
+
+  async function reloadPreferences() {
+    setLoadingPreferences(true);
+    setPreferenceError("");
+    try {
+      const { expenseSavePolicy: policy } = await api.preferences();
+      setExpenseSavePolicy(policy);
+    } catch {
+      setPreferenceError("We couldn’t load your expense settings. Please try again.");
+    } finally {
+      setLoadingPreferences(false);
+    }
   }
 
   async function saveExpense(event: FormEvent<HTMLFormElement>) {
@@ -453,7 +515,21 @@ export default function App() {
         )}
       </header>
 
+      <nav className="main-navigation" aria-label="Main navigation">
+        <button type="button" className={activePage === "dashboard" ? "nav-button nav-active" : "nav-button"} aria-current={activePage === "dashboard" ? "page" : undefined} onClick={() => setActivePage("dashboard")}>
+          <LayoutDashboard size={16} /> Dashboard
+        </button>
+        <button type="button" className={activePage === "bot" ? "nav-button nav-active" : "nav-button"} aria-current={activePage === "bot" ? "page" : undefined} onClick={() => setActivePage("bot")}>
+          <MessageCircle size={16} /> Expense bot
+        </button>
+        <button type="button" className={activePage === "settings" ? "nav-button nav-active" : "nav-button"} aria-current={activePage === "settings" ? "page" : undefined} onClick={() => setActivePage("settings")}>
+          <Settings2 size={16} /> Settings
+        </button>
+      </nav>
+
       <div className="page-content">
+        {activePage === "dashboard" ? (
+          <>
         <section className="welcome">
           <div>
             <p className="eyebrow"><Sparkles size={14} /> SIMPLE DAILY MONEY CHECK-IN</p>
@@ -688,6 +764,71 @@ export default function App() {
           <div className="list-footer"><ArrowUpRight size={14} /> Showing expenses within your selected date range.</div>
         </section>
         <footer className="page-footer"><span>selavu<span className="brand-dot">.</span></span><span>Make every rupee feel seen.</span></footer>
+          </>
+        ) : activePage === "bot" ? (
+          <>
+            <section className="welcome bot-welcome">
+              <div>
+                <p className="eyebrow"><Sparkles size={14} /> YOUR QUICK EXPENSE ASSISTANT</p>
+                <h1>Just say it,<br /><span>we’ll save it.</span></h1>
+                <p className="welcome-copy">Chat or speak naturally. Selavu adds each expense to your account.</p>
+              </div>
+            </section>
+            {loadingPreferences ? (
+              <section className="panel bot-panel" role="status"><div className="list-state"><LoaderCircle className="spin" size={20} /><span>Loading your save preference…</span></div></section>
+            ) : preferenceError ? (
+              <section className="panel bot-panel">
+                <p className="feedback error-feedback" role="alert">{preferenceError}</p>
+                <button className="button button-primary settings-retry" type="button" onClick={() => void reloadPreferences()}>Retry</button>
+              </section>
+            ) : (
+              <ExpenseBot categories={categories} policy={expenseSavePolicy} onExpenseSaved={reloadExpenses} />
+            )}
+            <footer className="page-footer"><span>selavu<span className="brand-dot">.</span></span><span>Make every rupee feel seen.</span></footer>
+          </>
+        ) : (
+          <>
+            <section className="welcome settings-welcome">
+              <div>
+                <p className="eyebrow"><Settings2 size={14} /> PERSONALIZE YOUR EXPERIENCE</p>
+                <h1>Your defaults,<br /><span>your way.</span></h1>
+                <p className="welcome-copy">Choose how Selavu should handle expenses you send through the bot.</p>
+              </div>
+            </section>
+            <section className="panel settings-panel" aria-labelledby="settings-heading">
+              <div className="section-heading">
+                <div>
+                  <p className="eyebrow">EXPENSE BOT</p>
+                  <h2 id="settings-heading">Default save behavior</h2>
+                </div>
+                <span className="step-number">SETTINGS</span>
+              </div>
+              <p className="settings-copy">This preference applies to bot entries. You can still use the dashboard to review and save an expense manually.</p>
+              {loadingPreferences ? (
+                <div className="list-state" role="status"><LoaderCircle className="spin" size={20} /><span>Loading your settings…</span></div>
+              ) : (
+                <fieldset className="settings-options" disabled={savingPreference}>
+                  <legend className="sr-only">Choose the bot’s default save behavior</legend>
+                  <label className="settings-option">
+                    <input type="radio" name="expenseSavePolicy" value="save_clear_ask_missing" checked={expenseSavePolicy === "save_clear_ask_missing"} onChange={() => void updateExpenseSavePolicy("save_clear_ask_missing")} />
+                    <span><strong>Auto-save clear entries</strong><small>Save when the amount, category, and description are clear. Ask you for any missing details.</small></span>
+                  </label>
+                  <label className="settings-option">
+                    <input type="radio" name="expenseSavePolicy" value="save_best_effort" checked={expenseSavePolicy === "save_best_effort"} onChange={() => void updateExpenseSavePolicy("save_best_effort")} />
+                    <span><strong>Auto-save with best effort</strong><small>Save as soon as the amount is known. Use Miscellaneous if the category is unclear; ask if the amount is missing.</small></span>
+                  </label>
+                  <label className="settings-option">
+                    <input type="radio" name="expenseSavePolicy" value="confirm" checked={expenseSavePolicy === "confirm"} onChange={() => void updateExpenseSavePolicy("confirm")} />
+                    <span><strong>Review before saving</strong><small>Show the details Selavu understood and wait for you to confirm each expense.</small></span>
+                  </label>
+                </fieldset>
+              )}
+              {preferenceError && <p className="feedback error-feedback" role="alert">{preferenceError}</p>}
+              {preferenceMessage && <p className="feedback success-feedback" role="status"><Check size={15} />{preferenceMessage}</p>}
+            </section>
+            <footer className="page-footer"><span>selavu<span className="brand-dot">.</span></span><span>Make every rupee feel seen.</span></footer>
+          </>
+        )}
       </div>
     </main>
   );

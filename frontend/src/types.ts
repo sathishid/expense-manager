@@ -33,3 +33,5 @@ export interface TranscriptionResult {
     description: string;
   };
 }
+
+export type ExpenseSavePolicy = "save_clear_ask_missing" | "save_best_effort" | "confirm";

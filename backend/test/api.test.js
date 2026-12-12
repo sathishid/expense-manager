@@ -31,6 +31,19 @@ test('health and categories endpoints return the agreed contract', async (t) => 
   ]);
 });
 
+test('stores expense save preferences and rejects unsupported policies', async (t) => {
+  const { app, db } = setup();
+  t.after(() => db.close());
+
+  await request(app).get('/api/preferences').expect(200)
+    .expect(({ body }) => assert.deepEqual(body, { expenseSavePolicy: 'save_clear_ask_missing' }));
+  await request(app).put('/api/preferences').send({ expenseSavePolicy: 'confirm' }).expect(200)
+    .expect(({ body }) => assert.deepEqual(body, { expenseSavePolicy: 'confirm' }));
+  await request(app).get('/api/preferences').expect(200)
+    .expect(({ body }) => assert.deepEqual(body, { expenseSavePolicy: 'confirm' }));
+  await request(app).put('/api/preferences').send({ expenseSavePolicy: 'unexpected' }).expect(400);
+});
+
 test('creates, filters, updates, and deletes expenses', async (t) => {
   const { app, db } = setup();
   t.after(() => db.close());
@@ -65,6 +78,41 @@ test('rejects invalid input and invalid date filters', async (t) => {
   await request(app).post('/api/expenses').send({ ...expenseInput, occurredAt: '2026-02-30T12:00:00Z' }).expect(400);
   await request(app).get('/api/expenses?from=2026-02-30').expect(400);
   await request(app).get('/api/expenses?from=2026-12-10&to=2026-12-09').expect(400);
+});
+
+test('parses text expense messages through Gemini and validates the request', async (t) => {
+  const unavailable = setup({ geminiApiKey: '' });
+  t.after(() => unavailable.db.close());
+  await request(unavailable.app).post('/api/parse-expense').send({ messages: ['coffee'] }).expect(503)
+    .expect(({ body }) => assert.equal(body.error.code, 'transcription_unavailable'));
+
+  let requestBody;
+  const configured = setup({
+    geminiApiKey: 'test-key',
+    fetchImpl: async (_url, options) => {
+      requestBody = JSON.parse(options.body);
+      return {
+        ok: true,
+        status: 200,
+        text: async () => JSON.stringify({
+          candidates: [{
+            content: { parts: [{ text: '{"transcript":"coffee 40","expense":{"amount":40,"category":"Food","description":"Coffee"}}' }] },
+          }],
+        }),
+      };
+    },
+  });
+  t.after(() => configured.db.close());
+
+  await request(configured.app).post('/api/parse-expense').send({ messages: ['coffee', '40 rupees'] }).expect(200)
+    .expect(({ body }) => {
+      assert.equal(body.transcript, 'coffee 40');
+      assert.equal(body.expense.amount, 40);
+      assert.equal(body.expense.category, 'Food');
+    });
+  assert.match(requestBody.contents[0].parts[0].text, /coffee\n40 rupees/);
+  await request(configured.app).post('/api/parse-expense').send({ messages: [] }).expect(400);
+  await request(configured.app).post('/api/parse-expense').send({ messages: ['a'.repeat(501)] }).expect(400);
 });
 
 test('transcription reports missing configuration and sends inline audio to Gemini', async (t) => {

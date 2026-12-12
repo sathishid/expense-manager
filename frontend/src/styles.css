@@ -61,6 +61,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .account-controls > span { max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sign-out-button { padding: 6px 10px; border: 1px solid #e1e8df; border-radius: 7px; color: var(--green); background: white; font-size: 11px; font-weight: 600; }
 .sign-out-button:disabled { opacity: .65; cursor: wait; }
+.main-navigation { display: flex; max-width: 1216px; gap: 6px; margin: 0 auto; padding: 0 32px; border-bottom: 1px solid #e9ece5; }
+.nav-button { display: inline-flex; min-height: 42px; align-items: center; gap: 7px; padding: 0 13px; border: 0; border-bottom: 2px solid transparent; color: #788078; background: transparent; font-size: 12px; font-weight: 600; }
+.nav-button:hover { color: var(--green); }
+.nav-button.nav-active { border-bottom-color: var(--green); color: var(--green); }
 .auth-page { display: grid; min-height: 100vh; place-items: center; padding: 24px; background: #f6f7f2; }
 .auth-card { width: min(100%, 410px); padding: 32px; border: 1px solid #e9eee6; border-radius: 17px; background: white; box-shadow: 0 8px 26px rgba(37, 57, 39, .05); }
 .auth-card[role="status"] { display: flex; align-items: center; gap: 12px; color: #647568; }
@@ -71,6 +75,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .google-signin { width: 100%; margin-top: 20px; text-decoration: none; }
 .auth-privacy { margin: 17px 0 0; color: #858f84; font-size: 11px; line-height: 1.6; text-align: center; }
 .page-content { max-width: 1216px; margin: 0 auto; padding: 25px 32px 36px; }
+.page-content > .welcome { margin-bottom: 2px; }
 .welcome {
   display: flex;
   justify-content: space-between;
@@ -266,6 +271,35 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .list-footer { display: flex; justify-content: center; align-items: center; gap: 5px; min-height: 37px; border-top: 1px solid #f1f3ee; color: #a1a99f; font-size: 9px; }
 .page-footer { display: flex; justify-content: space-between; padding: 20px 3px 0; color: #9aa197; font-size: 10px; }
 .page-footer > span:first-child { color: #50644f; font: 700 13px "Manrope", sans-serif; }
+.bot-panel, .settings-panel { max-width: 760px; margin: 0 auto; padding: 26px 28px 24px; }
+.bot-intro, .settings-copy { margin: 12px 0 18px; color: #788078; font-size: 12px; line-height: 1.6; }
+.bot-voice-card { margin: 0 0 14px; }
+.bot-reset { flex: 0 0 auto; }
+.chat-log { display: flex; max-height: 430px; min-height: 230px; flex-direction: column; gap: 12px; overflow-y: auto; padding: 16px; border: 1px solid #edf0e9; border-radius: 12px; background: #fbfcf9; }
+.chat-message { max-width: min(86%, 520px); padding: 10px 13px; border: 1px solid #e9eee6; border-radius: 12px 12px 12px 4px; background: white; }
+.chat-message > span { color: #79917b; font-size: 9px; font-weight: 700; letter-spacing: .5px; }
+.chat-message > p { display: flex; align-items: center; gap: 7px; margin: 4px 0 0; color: #404b41; font-size: 12px; line-height: 1.55; overflow-wrap: anywhere; }
+.chat-user { align-self: flex-end; border-color: #dceade; border-radius: 12px 12px 4px 12px; background: #edf5ed; }
+.chat-user > span { color: #4f7758; }
+.bot-input-row { display: flex; align-items: end; gap: 8px; margin-top: 13px; }
+.bot-input-row textarea { min-width: 0; min-height: 48px; flex: 1; resize: vertical; padding: 11px 12px; border: 1px solid #e1e8df; border-radius: 9px; color: var(--ink); background: white; font-size: 12px; line-height: 1.45; }
+.bot-input-row textarea::placeholder { color: #a0aaa0; }
+.bot-mic-button, .bot-send-button { display: grid; width: 43px; height: 43px; flex: 0 0 auto; place-items: center; border: 0; border-radius: 50%; color: white; background: var(--green); }
+.bot-mic-button:hover:not(:disabled), .bot-send-button:hover:not(:disabled) { background: var(--green-dark); }
+.bot-mic-button:disabled, .bot-send-button:disabled { opacity: .55; cursor: not-allowed; }
+.bot-mic-button.mic-active { background: #b24f41; }
+.bot-caption { margin: 10px 0 0; color: #929b91; font-size: 10px; line-height: 1.5; text-align: center; }
+.bot-confirm-form { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; padding: 15px; border: 1px solid #e2ebe0; border-radius: 10px; background: #f8fbf7; }
+.bot-confirm-form h3 { margin: 0; color: #354c38; font: 700 14px "Manrope", sans-serif; }
+.settings-options { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; border: 0; }
+.settings-retry { margin-top: 12px; }
+.settings-options:disabled { opacity: .7; }
+.settings-option { display: flex; align-items: flex-start; gap: 12px; padding: 15px; border: 1px solid #e7ece5; border-radius: 10px; cursor: pointer; }
+.settings-option:has(input:checked) { border-color: #a9c5aa; background: #f5faf4; }
+.settings-option input { margin: 3px 0 0; accent-color: var(--green); }
+.settings-option > span { display: flex; flex-direction: column; gap: 5px; }
+.settings-option strong { color: #364438; font-size: 12px; }
+.settings-option small { color: #7d877c; font-size: 11px; line-height: 1.5; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); border: 0; }
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -273,10 +307,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 
 @media (max-width: 850px) {
   .page-content { padding: 15px 22px 28px; }
+  .main-navigation { padding: 0 22px; }
   .welcome { min-height: 188px; padding: 0 19px 20px; }
   .welcome-stamp { margin-right: 12px; }
   .dashboard-grid { grid-template-columns: 1fr; }
   .overview-panel { min-height: auto; }
+  .bot-panel, .settings-panel { padding: 23px 22px; }
 }
 @media (max-width: 560px) {
   .topbar { height: 61px; padding: 0 18px; }
@@ -286,6 +322,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   .account-controls > span { max-width: 105px; }
   .sign-out-button { padding: 6px 8px; font-size: 10px; }
   .page-content { padding: 8px 14px 24px; }
+  .main-navigation { gap: 0; padding: 0 10px; }
+  .nav-button { flex: 1; justify-content: center; gap: 5px; padding: 0 5px; font-size: 10px; }
+  .nav-button svg { width: 14px; }
   .welcome { min-height: 161px; padding: 0 5px 17px; }
   .welcome h1 { font-size: 39px; letter-spacing: -2px; }
   .welcome-copy { max-width: 265px; font-size: 12px; line-height: 1.5; }
@@ -298,6 +337,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   .section-heading h2 { font-size: 18px; }
   .form-row { gap: 9px; }
   .expenses-panel { margin-top: 14px; padding: 20px 16px 0; }
+  .bot-panel, .settings-panel { padding: 20px 16px; }
+  .chat-log { min-height: 200px; max-height: 55vh; padding: 12px; }
+  .chat-message { max-width: 94%; }
+  .bot-mic-button, .bot-send-button { width: 39px; height: 39px; }
+  .bot-mic-button svg, .bot-send-button svg { width: 17px; }
+  .settings-option { padding: 12px; }
   .expense-item { gap: 9px; min-height: 65px; }
   .expense-category-icon { width: 31px; height: 31px; }
   .expense-main > strong { max-width: 150px; }

@@ -45,6 +45,15 @@ function createDatabase(filename = process.env.DATABASE_PATH || path.join(__dirn
     )
   `);
   db.exec('CREATE INDEX IF NOT EXISTS auth_sessions_expires_at_idx ON auth_sessions(expires_at)');
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS user_preferences (
+      preference_key TEXT PRIMARY KEY,
+      expense_save_policy TEXT NOT NULL CHECK (
+        expense_save_policy IN ('save_clear_ask_missing', 'save_best_effort', 'confirm')
+      ),
+      updated_at TEXT NOT NULL
+    )
+  `);
   return db;
 }
 

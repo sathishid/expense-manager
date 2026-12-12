@@ -74,7 +74,9 @@ test('requires a valid Google session and assigns legacy expenses to the first a
 
   await request(app).get('/api/health').expect(200);
   await request(app).get('/api/categories').expect(401);
+  await request(app).get('/api/preferences').expect(401);
   await request(app).get('/api/expenses').expect(401);
+  await request(app).post('/api/parse-expense').send({ messages: ['coffee 40'] }).expect(401);
   await request(app).post('/api/transcribe').expect(401);
   await request(app).get('/api/auth/session').expect(200).expect(({ body }) => {
     assert.deepEqual(body, { required: true, authenticated: false, email: null });
@@ -112,6 +114,8 @@ test('isolates expense lists, reports, updates, and deletes between authorized u
     email_verified: true,
   }, allowedEmails);
   const { sessionCookie: ownerCookie } = await signIn(ownerApp);
+  await request(ownerApp).put('/api/preferences').set('Cookie', ownerCookie)
+    .send({ expenseSavePolicy: 'confirm' }).expect(200);
   const ownerExpense = await request(ownerApp).post('/api/expenses').set('Cookie', ownerCookie).send({
     amount: 80,
     category: 'Food',
@@ -126,6 +130,13 @@ test('isolates expense lists, reports, updates, and deletes between authorized u
     email_verified: true,
   }, allowedEmails);
   const { sessionCookie: otherCookie } = await signIn(otherApp);
+
+  await request(otherApp).get('/api/preferences').set('Cookie', otherCookie).expect(200)
+    .expect(({ body }) => assert.deepEqual(body, { expenseSavePolicy: 'save_clear_ask_missing' }));
+  await request(otherApp).put('/api/preferences').set('Cookie', otherCookie)
+    .send({ expenseSavePolicy: 'save_best_effort' }).expect(200);
+  await request(ownerApp).get('/api/preferences').set('Cookie', ownerCookie).expect(200)
+    .expect(({ body }) => assert.deepEqual(body, { expenseSavePolicy: 'confirm' }));
 
   await request(otherApp).get('/api/expenses').set('Cookie', otherCookie).expect(200)
     .expect(({ body }) => assert.equal(body.expenses.length, 0));

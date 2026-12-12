@@ -6,12 +6,17 @@ const multer = require('multer');
 const path = require('node:path');
 const { CATEGORIES } = require('./categories');
 const { createDatabase } = require('./database');
-const { transcribeAudio } = require('./gemini');
+const { parseExpenseText, transcribeAudio } = require('./gemini');
 const { configureGoogleAuth } = require('./auth');
 const { isCalendarDate, validateExpenseInput } = require('./validation');
 
 const AUDIO_LIMIT_BYTES = 15 * 1024 * 1024;
 const AUDIO_MIME_PATTERN = /^audio\/[a-z0-9.+-]+$/i;
+const EXPENSE_SAVE_POLICIES = new Set(['save_clear_ask_missing', 'save_best_effort', 'confirm']);
+
+function preferenceKey(req) {
+  return req.authenticatedUser ? `user:${req.authenticatedUser.userId}` : 'anonymous';
+}
 
 function expenseFromRow(row) {
   return {
@@ -63,6 +68,58 @@ function createApp(options = {}) {
   }));
 
   app.get('/api/categories', (_req, res) => res.json({ categories: CATEGORIES }));
+
+  app.get('/api/preferences', (req, res, next) => {
+    try {
+      const row = db.prepare('SELECT expense_save_policy FROM user_preferences WHERE preference_key = ?')
+        .get(preferenceKey(req));
+      return res.json({ expenseSavePolicy: row?.expense_save_policy ?? 'save_clear_ask_missing' });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  app.put('/api/preferences', (req, res, next) => {
+    const policy = req.body?.expenseSavePolicy;
+    if (!EXPENSE_SAVE_POLICIES.has(policy)) {
+      return res.status(400).json({
+        error: { code: 'validation_error', message: 'expenseSavePolicy must be a supported save policy' },
+      });
+    }
+    try {
+      db.prepare(`
+        INSERT INTO user_preferences (preference_key, expense_save_policy, updated_at)
+        VALUES (?, ?, ?)
+        ON CONFLICT(preference_key) DO UPDATE SET
+          expense_save_policy = excluded.expense_save_policy,
+          updated_at = excluded.updated_at
+      `).run(preferenceKey(req), policy, new Date().toISOString());
+      return res.json({ expenseSavePolicy: policy });
+    } catch (error) {
+      return next(error);
+    }
+  });
+
+  app.post('/api/parse-expense', async (req, res, next) => {
+    const messages = req.body?.messages;
+    if (!Array.isArray(messages) || messages.length < 1 || messages.length > 12
+      || messages.some((message) => typeof message !== 'string' || !message.trim() || message.length > 500)) {
+      return res.status(400).json({
+        error: { code: 'validation_error', message: 'messages must contain 1 to 12 non-empty strings of at most 500 characters' },
+      });
+    }
+    const apiKey = options.geminiApiKey ?? process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res.status(503).json({
+        error: { code: 'transcription_unavailable', message: 'Expense parsing is unavailable: GEMINI_API_KEY is not configured' },
+      });
+    }
+    try {
+      return res.json(await parseExpenseText(messages, apiKey, options.fetchImpl));
+    } catch (error) {
+      return next(error);
+    }
+  });
 
   app.get('/api/expenses', (req, res, next) => {
     const { from, to } = req.query;

@@ -1,4 +1,4 @@
-import type { Expense, ExpenseInput, TranscriptionResult } from "./types";
+import type { Expense, ExpenseInput, ExpenseSavePolicy, TranscriptionResult } from "./types";
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 
@@ -16,6 +16,13 @@ export const api = {
   authSession: () => request<{ required: boolean; authenticated: boolean; email: string | null }>("/api/auth/session"),
   logout: () => request<void>("/api/auth/logout", { method: "POST" }),
   health: () => request<{ status: string }>("/api/health"),
+  preferences: () => request<{ expenseSavePolicy: ExpenseSavePolicy }>("/api/preferences"),
+  updatePreferences: (expenseSavePolicy: ExpenseSavePolicy) =>
+    request<{ expenseSavePolicy: ExpenseSavePolicy }>("/api/preferences", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ expenseSavePolicy }),
+    }),
   categories: async () => (await request<{ categories: string[] }>("/api/categories")).categories,
   expenses: async (from: string, to: string) => {
     const params = new URLSearchParams({ from, to });
@@ -40,6 +47,12 @@ export const api = {
     body.append("audio", audio, "expense-recording.webm");
     return request<TranscriptionResult>("/api/transcribe", { method: "POST", body });
   },
+  parseExpense: (messages: string[]) =>
+    request<TranscriptionResult>("/api/parse-expense", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages }),
+    }),
 };
 
 export function formatINR(amount: number): string {

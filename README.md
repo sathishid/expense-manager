@@ -1,6 +1,8 @@
 # Tamil Expense Manager
 
-A multi-user expense manager for Tamil and Tamil-English voice entries, with Google identity sign-in, per-account expense history and reports, and manual entry.
+A multi-user expense manager for Tamil and Tamil-English voice entries, with Google identity sign-in, per-account expense history and reports, manual entry, and a chat-style expense bot.
+
+The dashboard keeps the existing review-and-save form. The **Expense bot** page accepts text or voice and can save parsed expenses directly. In **Settings**, each account can choose to auto-save only clear entries (asking follow-up questions when details are missing), use best-effort defaults, or review and confirm every entry. Bot preferences and expenses are scoped to the signed-in account. Bot entries use today’s date.
 
 ## Requirements
 
@@ -33,7 +35,7 @@ A multi-user expense manager for Tamil and Tamil-English voice entries, with Goo
    npm run dev
    ```
 
-Open the local URL printed by Vite. Manual expense entry and reports work without a Gemini key; voice transcription requires one. Audio is not stored by default. See [backend/README.md](./backend/README.md#optional-voice-debugging) to opt in to local voice debug logs.
+Open the local URL printed by Vite. Manual expense entry and reports work without a Gemini key; bot text parsing and voice transcription require one. Audio is not stored by default. See [backend/README.md](./backend/README.md#optional-voice-debugging) to opt in to local voice debug logs.
 
 ## Test from a phone on the same Wi-Fi
 
@@ -88,7 +90,7 @@ The first authorized account to sign in claims existing unowned expenses. To ens
 3. In Google Cloud Console, configure the OAuth consent screen as **External**, add each permitted Google account as a test user, and create an OAuth client ID of type **Web application**. Add this exact authorized redirect URI after Railway gives you a domain:
 
    ```text
-   https://<your-railway-domain>/api/auth/google/callback
+   https://em.kamazhi.co.in/api/auth/google/callback
    ```
 
 4. Add these variables in the Railway service's **Variables** page. Do not put secret values in project files:
@@ -100,7 +102,7 @@ The first authorized account to sign in claims existing unowned expenses. To ens
    GOOGLE_CLIENT_ID=<OAuth client ID>
    GOOGLE_CLIENT_SECRET=<OAuth client secret>
    GOOGLE_ALLOWED_EMAILS=owner@gmail.com,another-user@gmail.com
-   GOOGLE_REDIRECT_URI=https://<your-railway-domain>/api/auth/google/callback
+   GOOGLE_REDIRECT_URI=https://em.kamazhi.co.in/api/auth/google/callback
    DATABASE_PATH=/data/expenses.sqlite
    GEMINI_API_KEY=<your Gemini key>
    ```
@@ -110,3 +112,5 @@ Replace the example list with comma-separated emails, with no angle brackets. Ra
 ## Validation
 
 Run `npm test` and `npm run build` in both `backend/` and `frontend/`.
+
+
