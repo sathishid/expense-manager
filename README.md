@@ -80,8 +80,8 @@ The first authorized account to sign in claims existing unowned expenses. To ens
 1. Push this repository to a private GitHub repository and create a Railway project from it.
 2. Set the Railway service root directory to the repository root. Configure:
 
-   - Build command: `npm ci --prefix backend && npm ci --prefix frontend && npm run build --prefix frontend`
-   - Start command: `npm start --prefix backend`
+   - Build command: `npm run build` (or leave Railpack's detected build command).
+   - Start command: `npm start`.
    - Public networking: generate a Railway domain.
    - Volume: mount a persistent volume at `/data` (Railway Free currently allows a small volume; see [Railway volume limits](https://docs.railway.com/volumes/reference)).
 
