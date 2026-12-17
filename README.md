@@ -37,6 +37,14 @@ The dashboard keeps the existing review-and-save form. The **Expense bot** page 
 
 Open the local URL printed by Vite. Manual expense entry and reports work without a Gemini key; bot text parsing and voice transcription require one. Audio is not stored by default. See [backend/README.md](./backend/README.md#optional-voice-debugging) to opt in to local voice debug logs.
 
+## Install on iPhone
+
+Selavu is installable as a Progressive Web App (PWA). On your iPhone, open the deployed HTTPS address in **Safari**, tap **Share**, choose **Add to Home Screen**, then launch Selavu from its Home Screen icon. Sign in as usual.
+
+Voice recording can work in the installed app on current iOS versions because the site is served over HTTPS. Tap the microphone and allow Safari to access it when prompted. If recording is unavailable, check iPhone **Settings → Apps → Safari → Microphone** and the website's permissions, then close and reopen Selavu. Keep iOS and Safari up to date; microphone behavior can vary between iOS releases.
+
+The PWA caches the app shell for faster startup, but expense data, Google sign-in, voice transcription, and saving still need the API and an internet connection. Audio recording is initiated by tapping the microphone; it does not run in the background.
+
 ## Test from a phone on the same Wi-Fi
 
 Mobile browsers require HTTPS before they allow microphone access. Use a local development certificate trusted by both your Mac and phone:

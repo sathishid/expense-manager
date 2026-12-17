@@ -32,7 +32,7 @@ function configureGoogleAuth(app, db, options = {}) {
   const sessionCookieName = secureCookies ? '__Host-expense-session' : 'expense-session';
 
   if (enabled && (!clientId || !clientSecret || !redirectUri || !allowedEmails.size)) {
-    throw new Error('Google sign-in requires GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI, and GOOGLE_ALLOWED_EMAILS');
+    throw new Error('Google sign-in r equires GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI, and GOOGLE_ALLOWED_EMAILS');
   }
 
   const oauthClient = enabled
